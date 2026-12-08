@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parali Setu — stop the burn, sell the straw</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&family=Noto+Sans+Gurmukhi:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F4EF; --surface:#FFFFFF; --ink:#1E2419; --muted:#5E6558; --line:#D9DDD1;
+  --field:#2F4A2A; --field-soft:#E3EADB; --straw:#D9A441; --straw-soft:#F6EAD0;
+  --ember:#E0442B; --ember-soft:#FBE1DB; --water:#2E6F8E; --water-soft:#DCEBF2;
+  --map-land:#E6E9DC; --map-edge:#9BA38E;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#171A13; --surface:#20241B; --ink:#EEF0E8; --muted:#A3AA99; --line:#343A2C;
+    --field:#9CC08C; --field-soft:#26311F; --straw:#E5B55A; --straw-soft:#3A3020;
+    --ember:#FF6A4D; --ember-soft:#3E231D; --water:#7DB8D4; --water-soft:#1D2E36;
+    --map-land:#262B20; --map-edge:#4F5744;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#171A13; --surface:#20241B; --ink:#EEF0E8; --muted:#A3AA99; --line:#343A2C;
+  --field:#9CC08C; --field-soft:#26311F; --straw:#E5B55A; --straw-soft:#3A3020;
+  --ember:#FF6A4D; --ember-soft:#3E231D; --water:#7DB8D4; --water-soft:#1D2E36;
+  --map-land:#262B20; --map-edge:#4F5744;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Figtree","Noto Sans Gurmukhi",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","Noto Sans Gurmukhi",system-ui,sans-serif;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--straw);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+
+header{border-bottom:1px solid var(--line);background:var(--surface)}
+.bar{display:flex;align-items:center;gap:16px;padding:14px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand svg{flex:none}
+.brand h1{font-size:1.4rem;font-weight:800;letter-spacing:-.01em}
+.brand small{display:block;color:var(--muted);font-size:.82rem}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{border:0;background:none;padding:8px 14px;border-radius:999px;cursor:pointer;color:var(--muted);font-weight:600}
+nav button[aria-selected="true"]{background:var(--field);color:var(--surface)}
+.tools{display:flex;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:.88rem}
+.demo-note{background:var(--straw-soft);color:var(--ink);font-size:.85rem;padding:6px 0;text-align:center}
+
+main{padding:24px 0 48px}
+section[hidden]{display:none}
+
+/* Fire map */
+.map-hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+.map-head h2{font-size:clamp(1.8rem,3.4vw,2.8rem);font-weight:800;letter-spacing:-.02em;max-width:18ch}
+.map-head p{color:var(--muted);max-width:56ch;margin:10px 0 0}
+.count-line{display:flex;align-items:baseline;gap:10px;margin:18px 0 6px;flex-wrap:wrap}
+.count-line strong{font-family:"Bricolage Grotesque",sans-serif;font-size:3.4rem;line-height:1;color:var(--ember);font-weight:800;font-variant-numeric:tabular-nums}
+.count-line span{color:var(--muted)}
+.scrub{display:flex;align-items:center;gap:12px;margin:8px 0 14px}
+.scrub input{flex:1;accent-color:var(--ember)}
+.scrub output{font-weight:600;min-width:7.5em;font-variant-numeric:tabular-nums}
+.map-box{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:10px;position:relative}
+.map-box svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);padding:6px 8px 2px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.district{cursor:pointer}
+.district text{font-size:10px;fill:var(--muted);pointer-events:none}
+.district .ring{fill:var(--water-soft);stroke:var(--water);stroke-width:1.5}
+.district.sel .ring{stroke:var(--ink);stroke-width:2.5}
+.fire{fill:var(--ember);opacity:.75}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px}
+.panel h3{font-size:1.5rem;font-weight:700}
+.panel .sub{color:var(--muted);font-size:.9rem;margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.stat{border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:1.6rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:.8rem;color:var(--muted)}
+.s-fire{background:var(--ember-soft)} .s-fire b{color:var(--ember)}
+.s-mach{background:var(--water-soft)} .s-mach b{color:var(--water)}
+.s-straw{background:var(--straw-soft)}
+.gap-msg{border-left:4px solid var(--ember);padding:8px 12px;background:var(--bg);border-radius:0 10px 10px 0;font-size:.95rem}
+.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:600;cursor:pointer;background:var(--field);color:var(--surface)}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.fire{background:var(--ember);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.mlist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.mlist li{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.mlist small{color:var(--muted);display:block}
+.tag{font-size:.75rem;padding:2px 8px;border-radius:999px;background:var(--field-soft);color:var(--field);font-weight:600;white-space:nowrap}
+.tag.idle{background:var(--water-soft);color:var(--water)}
+.tag.busy{background:var(--straw-soft);color:var(--ink)}
+
+/* Farmer */
+.two{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px;align-items:start}
+.form{display:grid;gap:14px}
+label{display:grid;gap:6px;font-weight:600;font-size:.92rem}
+input[type=text],input[type=number],input[type=date],select{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+.hint{color:var(--muted);font-weight:400;font-size:.82rem}
+.plan{display:grid;gap:16px}
+.pick{border:2px solid var(--field);border-radius:18px;padding:18px;background:var(--surface)}
+.pick h3{font-size:1.35rem}
+.pick p{margin:8px 0 0;color:var(--muted)}
+.compare{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:14px}
+.compare th,.compare td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.compare td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.compare tr.best td{font-weight:600}
+.scroll{overflow-x:auto}
+.empty{border:1.5px dashed var(--line);border-radius:18px;padding:28px;color:var(--muted);text-align:center}
+
+/* Buyers */
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.buyer{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.buyer h3{font-size:1.1rem}
+.meter{height:8px;background:var(--bg);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--straw)}
+.buyer .meta{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted)}
+
+/* Impact */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.kpi b{font-family:"Bricolage Grotesque",sans-serif;font-size:2rem;display:block;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:.88rem}
+.chart-box{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px}
+.chart-box svg{width:100%;height:auto;display:block}
+.log{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.log li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+/* Modal */
+dialog{border:0;border-radius:20px;padding:0;max-width:440px;width:calc(100% - 32px);background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:rgba(20,24,16,.5)}
+.dlg{padding:22px}
+.sms{background:var(--field-soft);border-radius:14px 14px 14px 4px;padding:12px 14px;margin:14px 0;font-size:.95rem}
+.slots{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.slots button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;cursor:pointer;font-size:.85rem}
+.slots button[aria-pressed="true"]{background:var(--field);color:var(--surface);border-color:var(--field)}
+.toast{visibility:hidden;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(120%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;transition:transform .25s;z-index:9;max-width:90vw}
+.toast.show{visibility:visible;transform:translateX(-50%) translateY(0)}
+h2.sec{font-size:clamp(1.6rem,3vw,2.2rem);font-weight:800;letter-spacing:-.02em}
+p.lead{color:var(--muted);max-width:62ch;margin:8px 0 0}
+
+@media (max-width:900px){
+  .map-hero,.two{grid-template-columns:1fr}
+}
+@media (max-width:520px){
+  .stats{grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .stat b{font-size:1.25rem}
+  .count-line strong{font-size:2.6rem}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="10" fill="var(--field)"/>
+        <path d="M8 29c6-8 18-8 24 0" stroke="var(--straw)" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M13 26V14M20 24V10M27 26V14" stroke="var(--straw)" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <div><h1 data-i18n="brand">Parali Setu</h1><small data-i18n="tag">Stop the burn. Sell the straw.</small></div>
+    </div>
+    <nav role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="map" aria-selected="true" data-i18n="t_map">Fire map</button>
+      <button role="tab" data-tab="farmer" aria-selected="false" data-i18n="t_farmer">Farmer</button>
+      <button role="tab" data-tab="buyers" aria-selected="false" data-i18n="t_buyers">Straw buyers</button>
+      <button role="tab" data-tab="impact" aria-selected="false" data-i18n="t_impact">Impact</button>
+    </nav>
+    <div class="tools">
+      <button class="chip" id="langBtn" aria-label="Switch language">ਪੰਜਾਬੀ</button>
+      <button class="chip" id="themeBtn" aria-label="Switch colour theme">◐</button>
+    </div>
+  </div>
+  <div class="demo-note">Prototype: fire, machine and buyer data are simulated for demonstration. The production build plugs into NASA FIRMS and state CRM machine registries.</div>
+</header>
+
+<main class="wrap">
+
+<!-- MAP -->
+<section id="tab-map">
+  <div class="map-hero">
+    <div>
+      <div class="map-head">
+        <h2>Every red dot is a field on fire while a machine sits idle nearby.</h2>
+        <p>Drag through the season. Pick a district to see how many residue machines were free the same day, and send them where the fires are.</p>
+      </div>
+      <div class="count-line"><strong id="fireCount">0</strong><span>farm fires across Punjab on <b id="fireDate">—</b></span></div>
+      <div class="scrub">
+        <input type="range" id="day" min="0" max="50" value="29" aria-label="Day of season">
+        <output id="dayOut" for="day"></output>
+      </div>
+      <div class="map-box">
+        <svg id="map" viewBox="0 0 590 660" role="img" aria-label="Map of Punjab with farm fires and residue machines by district"></svg>
+        <div class="legend"><span><i style="background:var(--ember)"></i>Farm fire</span><span><i style="background:var(--water-soft);border:1.5px solid var(--water)"></i>Idle machines (circle size)</span></div>
+      </div>
+    </div>
+    <aside class="panel" id="dPanel" aria-live="polite"></aside>
+  </div>
+</section>
+
+<!-- FARMER -->
+<section id="tab-farmer" hidden>
+  <h2 class="sec" data-i18n="f_title">Plan your field before harvest</h2>
+  <p class="lead" data-i18n="f_lead">Tell us about your field. We compare every option to burning and book the machine for you.</p>
+  <div class="two" style="margin-top:20px">
+    <form class="form panel" id="fForm">
+      <label><span data-i18n="f_name">Your name</span><input type="text" id="fName" value="Gurpreet Singh" required></label>
+      <label><span data-i18n="f_phone">Mobile number</span><input type="text" id="fPhone" value="98xxxxxx21" inputmode="numeric"></label>
+      <label><span data-i18n="f_dist">District</span><select id="fDist"></select></label>
+      <label><span data-i18n="f_village">Village</span><input type="text" id="fVillage" value="Bhawanigarh"></label>
+      <label><span data-i18n="f_acres">Paddy area (acres)</span><input type="number" id="fAcres" min="0.5" step="0.5" value="6"></label>
+      <label><span data-i18n="f_harvest">Expected harvest date</span><input type="date" id="fHarvest" value="2026-10-28"></label>
+      <label><span data-i18n="f_sow">Wheat sowing target</span><input type="date" id="fSow" value="2026-11-08"><span class="hint">The gap between these two dates decides which option is realistic.</span></label>
+      <button class="btn" type="submit" data-i18n="f_go">Show my options</button>
+    </form>
+    <div class="plan" id="fPlan"><div class="empty">Fill in your field details to see what burning would cost you, what the alternatives earn, and which machines are free near your village.</div></div>
+  </div>
+</section>
+
+<!-- BUYERS -->
+<section id="tab-buyers" hidden>
+  <h2 class="sec">Straw is fuel. These plants are buying.</h2>
+  <p class="lead">Biogas, paper and power plants need paddy straw every season. Parali Setu pools small farms into truckload lots so buyers get steady supply and farmers get paid instead of fined.</p>
+  <div class="row"><label style="display:flex;align-items:center;gap:8px;font-weight:500">Show buyers near <select id="bDist" style="width:auto"></select></label></div>
+  <div class="grid3" id="buyerGrid" style="margin-top:16px"></div>
+</section>
+
+<!-- IMPACT -->
+<section id="tab-impact" hidden>
+  <h2 class="sec">What this season could look like</h2>
+  <p class="lead">Every booking made in this demo is added below. The chart compares a normal season with one where idle machines are routed to hotspots.</p>
+  <div class="kpis" id="kpis"></div>
+  <div class="chart-box"><svg id="chart" viewBox="0 0 800 300" role="img" aria-label="Daily farm fires, normal season versus with Parali Setu"></svg>
+    <div class="legend"><span><i style="background:var(--ember)"></i>Normal season</span><span><i style="background:var(--field)"></i>With machine routing</span></div>
+  </div>
+  <h3 style="margin:26px 0 10px;font-size:1.2rem">Bookings made in this demo</h3>
+  <ul class="log" id="log"></ul>
+</section>
+</main>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+// ---------- Data ----------
+const D=[
+ ["amritsar","Amritsar","ਅੰਮ੍ਰਿਤਸਰ",31.63,74.87,.9],["gurdaspur","Gurdaspur","ਗੁਰਦਾਸਪੁਰ",32.04,75.40,.5],
+ ["pathankot","Pathankot","ਪਠਾਨਕੋਟ",32.27,75.65,.08],["tarntaran","Tarn Taran","ਤਰਨ ਤਾਰਨ",31.45,74.93,1.1],
+ ["kapurthala","Kapurthala","ਕਪੂਰਥਲਾ",31.38,75.38,.6],["jalandhar","Jalandhar","ਜਲੰਧਰ",31.33,75.58,.5],
+ ["hoshiarpur","Hoshiarpur","ਹੁਸ਼ਿਆਰਪੁਰ",31.53,75.91,.2],["sbsnagar","SBS Nagar","ਐੱਸ.ਬੀ.ਐੱਸ. ਨਗਰ",31.12,76.12,.2],
+ ["rupnagar","Rupnagar","ਰੂਪਨਗਰ",30.97,76.53,.12],["mohali","Mohali","ਮੋਹਾਲੀ",30.70,76.72,.12],
+ ["fatehgarh","Fatehgarh Sahib","ਫਤਹਿਗੜ੍ਹ ਸਾਹਿਬ",30.65,76.39,.4],["ludhiana","Ludhiana","ਲੁਧਿਆਣਾ",30.90,75.85,.8],
+ ["moga","Moga","ਮੋਗਾ",30.82,75.17,1.1],["firozpur","Firozpur","ਫਿਰੋਜ਼ਪੁਰ",30.93,74.61,1.3],
+ ["fazilka","Fazilka","ਫਾਜ਼ਿਲਕਾ",30.40,74.03,.5],["faridkot","Faridkot","ਫਰੀਦਕੋਟ",30.68,74.76,.8],
+ ["muktsar","Muktsar","ਮੁਕਤਸਰ",30.47,74.52,.9],["bathinda","Bathinda","ਬਠਿੰਡਾ",30.21,74.95,1.2],
+ ["mansa","Mansa","ਮਾਨਸਾ",29.99,75.40,1.1],["barnala","Barnala","ਬਰਨਾਲਾ",30.38,75.55,.9],
+ ["sangrur","Sangrur","ਸੰਗਰੂਰ",30.25,75.84,1.6],["malerkotla","Malerkotla","ਮਲੇਰਕੋਟਲਾ",30.53,75.88,.4],
+ ["patiala","Patiala","ਪਟਿਆਲਾ",30.34,76.39,1.0]
+].map(a=>({id:a[0],name:a[1],pa:a[2],lat:a[3],lon:a[4],w:a[5]}));
+const byId=Object.fromEntries(D.map(d=>[d.id,d]));
+const OUTLINE=[[32.52,75.78],[32.2,75.95],[31.9,76.12],[31.62,76.32],[31.38,76.46],[31.2,76.7],[30.95,76.86],[30.72,76.92],[30.48,76.8],[30.22,76.66],[29.98,76.26],[29.86,75.95],[29.6,75.58],[29.55,75.22],[29.7,74.9],[29.95,74.55],[30.05,74.2],[30.12,73.9],[30.5,73.93],[30.88,74.36],[31.12,74.52],[31.42,74.52],[31.65,74.5],[31.92,74.72],[32.12,75.02],[32.32,75.36]];
+const START=new Date(2026,9,1); // 1 Oct 2026
+const MTYPES=[
+ {t:"Super Seeder",rate:2200,acresDay:8,mode:"in"},{t:"Happy Seeder",rate:1600,acresDay:7,mode:"in"},
+ {t:"Straw Baler",rate:1800,acresDay:12,mode:"ex"},{t:"Mulcher",rate:1200,acresDay:10,mode:"in"},
+ {t:"Zero-till Drill",rate:1000,acresDay:9,mode:"in"}];
+const SOC=["Cooperative Agri Society","Custom Hiring Centre","Kisan Seva Kendra","Farmer Producer Co."];
+const VILLAGES=["Kalan","Khurd","Sahib","Wala","Pur","Garh"];
+const BUYERS=[
+ {n:"Lehragaga Bio-CNG Plant",d:"sangrur",type:"Compressed biogas",need:18000,got:11200,price:1850},
+ {n:"Malwa Paper & Board Mill",d:"bathinda",type:"Paper and board",need:12000,got:4100,price:1650},
+ {n:"Doaba Biomass Power",d:"jalandhar",type:"Biomass power",need:25000,got:17800,price:1700},
+ {n:"Moga Pellet Works",d:"moga",type:"Pellets for thermal co-firing",need:9000,got:2600,price:1900},
+ {n:"Patiala Agro Fuels",d:"patiala",type:"Briquettes",need:6000,got:3900,price:1750},
+ {n:"Firozpur Bio-Energy",d:"firozpur",type:"Compressed biogas",need:15000,got:5200,price:1800},
+ {n:"Mansa Mushroom Growers",d:"mansa",type:"Mushroom compost",need:2500,got:1900,price:1500},
+ {n:"Amritsar Board Industries",d:"amritsar",type:"Particle board",need:8000,got:3000,price:1700}];
+const STRAW_T_PER_ACRE=2.5, CO2_PER_T=1.46;
+
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+
+// machines per district
+D.forEach(d=>{
+  const r=rng(hash(d.id)); const n=6+Math.floor(r()*6);
+  d.machines=[];
+  for(let i=0;i<n;i++){
+    const m=MTYPES[Math.floor(r()*MTYPES.length)];
+    d.machines.push({id:d.id+"-"+i,type:m.t,mode:m.mode,rate:m.rate+Math.round((r()-.5)*400/50)*50,acresDay:m.acresDay,
+      owner:SOC[Math.floor(r()*SOC.length)]+", "+d.name.split(" ")[0]+" "+VILLAGES[Math.floor(r()*VILLAGES.length)],
+      km:(2+r()*18).toFixed(1),busyBase:r()});
+  }
+  d.totalMachines=Math.round((d.w*380+60)*(0.8+r()*.4));
+});
+
+// ---------- State ----------
+let state={day:29,sel:"sangrur",lang:"en",bookings:[],dispatched:{}};
+try{const s=JSON.parse(localStorage.getItem("paraliSetu")||"null");if(s&&Array.isArray(s.bookings)){state.bookings=s.bookings;state.dispatched=s.dispatched||{}}}catch(e){}
+function save(){try{localStorage.setItem("paraliSetu",JSON.stringify({bookings:state.bookings,dispatched:state.dispatched}))}catch(e){}}
+
+// ---------- Season model ----------
+function intensity(day){return Math.exp(-Math.pow((day-36)/9,2))+0.25*Math.exp(-Math.pow((day-22)/5,2))}
+function reduction(dId){const disp=state.dispatched[dId]||0;const bk=state.bookings.filter(b=>b.d===dId).length;return Math.min(.7,disp*.06+bk*.03)}
+function firesFor(d,day,withRouting){
+  const base=Math.round(d.w*95*intensity(day)*(0.85+rng(hash(d.id+day))()*.3));
+  return withRouting?Math.round(base*(1-reduction(d.id))):base;
+}
+function idleFor(d,day){
+  const busyShare=0.35+0.4*intensity(day)*0.6;
+  return Math.max(0,Math.round(d.totalMachines*(1-busyShare))-(state.dispatched[d.id]||0)*10);
+}
+function dateOf(day){const x=new Date(START);x.setDate(x.getDate()+day);return x}
+function fmtDate(x){return x.toLocaleDateString("en-IN",{day:"numeric",month:"short"})}
+const nf=n=>n.toLocaleString("en-IN");
+
+// ---------- Map ----------
+const W=560,H=660,K=200,COS=Math.cos(31*Math.PI/180);
+const px=lon=>(lon-73.75)*K*COS+18, py=lat=>(32.65-lat)*K+10;
+const svgNS="http://www.w3.org/2000/svg";
+const map=document.getElementById("map");
+function el(tag,attrs,parent){const e=document.createElementNS(svgNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+el("polygon",{points:OUTLINE.map(p=>px(p[1])+","+py(p[0])).join(" "),fill:"var(--map-land)",stroke:"var(--map-edge)","stroke-width":2,"stroke-linejoin":"round"},map);
+const fireLayer=el("g",{},map), distLayer=el("g",{},map);
+D.forEach(d=>{
+  const g=el("g",{class:"district",tabindex:0,role:"button","aria-label":d.name},distLayer);
+  d.ring=el("circle",{class:"ring",cx:px(d.lon),cy:py(d.lat),r:8},g);
+  const t=el("text",{x:px(d.lon),y:py(d.lat)+22,"text-anchor":"middle"},g);t.textContent=d.name;
+  d.g=g;d.label=t;
+  const pick=()=>{state.sel=d.id;renderMap();renderPanel()};
+  g.addEventListener("click",pick);
+  g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}});
+});
+function renderMap(){
+  const day=state.day; fireLayer.innerHTML=""; let total=0;
+  D.forEach(d=>{
+    const n=firesFor(d,day,true); total+=n;
+    const r=rng(hash(d.id+"f"+day)); const shown=Math.min(n,140);
+    for(let i=0;i<shown;i++){
+      const a=r()*Math.PI*2, rad=Math.sqrt(r())*(0.16+d.w*0.05);
+      el("circle",{class:"fire",cx:px(d.lon+Math.cos(a)*rad/COS),cy:py(d.lat+Math.sin(a)*rad*0.85),r:1.9},fireLayer);
+    }
+    const idle=idleFor(d,day), rr=Math.max(5,Math.sqrt(idle)*1.3); d.ring.setAttribute("r",rr); d.label.setAttribute("y",py(d.lat)+rr+11);
+    d.g.classList.toggle("sel",d.id===state.sel);
+  });
+  document.getElementById("fireCount").textContent=nf(total);
+  const dt=fmtDate(dateOf(day));
+  document.getElementById("fireDate").textContent=dt;
+  document.getElementById("dayOut").textContent=dateOf(day).toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
+}
+function renderPanel(){
+  const d=byId[state.sel], day=state.day, f=firesFor(d,day,true), idle=idleFor(d,day);
+  const acresAtRisk=f*4, canCover=idle*(8);
+  const covered=Math.min(acresAtRisk,canCover);
+  const L=state.lang==="pa";
+  const list=d.machines.map((m,i)=>{
+    const busy=(m.busyBase+intensity(day)*.4)>1.05;
+    return `<li><div><b>${m.type}</b><small>${m.owner} · ${m.km} km · ₹${nf(m.rate)}/acre</small></div><span class="tag ${busy?"busy":"idle"}">${busy?"Booked":"Free today"}</span></li>`}).slice(0,5).join("");
+  document.getElementById("dPanel").innerHTML=`
+    <h3>${L?d.pa:d.name}</h3><div class="sub">District view · ${fmtDate(dateOf(day))}</div>
+    <div class="stats">
+      <div class="stat s-fire"><b>${nf(f)}</b><span>fires today</span></div>
+      <div class="stat s-mach"><b>${nf(idle)}</b><span>machines idle</span></div>
+      <div class="stat s-straw"><b>${nf(Math.round(f*4*STRAW_T_PER_ACRE))}</b><span>tonnes straw burnt</span></div>
+    </div>
+    <p class="gap-msg">${idle>0?(covered>=acresAtRisk?`The <b>${nf(idle)}</b> idle machines here could have cleared all ~${nf(acresAtRisk)} acres that burned today, with capacity to spare.`:`Idle machines here could have cleared about <b>${nf(covered)}</b> of the ~${nf(acresAtRisk)} acres that burned today.`):`Every machine is booked. Pull spare units from neighbouring districts.`}</p>
+    <div class="row">
+      <button class="btn fire" id="dispatchBtn" ${idle<10?"disabled":""}>Route 10 idle machines to hotspots</button>
+      <button class="btn alt" id="toFarmer">Book as a farmer here</button>
+    </div>
+    ${state.dispatched[d.id]?`<p class="sub" style="margin-top:10px">${state.dispatched[d.id]*10} machines routed so far this demo. Fires here are down ${Math.round(reduction(d.id)*100)}%.</p>`:""}
+    <ul class="mlist">${list}</ul>`;
+  document.getElementById("dispatchBtn").onclick=()=>{
+    state.dispatched[d.id]=(state.dispatched[d.id]||0)+1;save();
+    toast(`10 machines routed to fire clusters in ${d.name}. Owners notified by SMS.`);
+    renderMap();renderPanel();renderImpact();
+  };
+  document.getElementById("toFarmer").onclick=()=>{document.getElementById("fDist").value=d.id;showTab("farmer")};
+}
+document.getElementById("day").addEventListener("input",e=>{state.day=+e.target.value;renderMap();renderPanel()});
+
+// ---------- Farmer ----------
+const fDist=document.getElementById("fDist"), bDist=document.getElementById("bDist");
+D.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(d=>{
+  fDist.add(new Option(d.name,d.id)); bDist.add(new Option(d.name,d.id));
+});
+fDist.value="sangrur"; bDist.value="sangrur";
+function fine(acres){return acres<2?5000:acres<=5?10000:30000}
+function nearestBuyer(dId){
+  const d=byId[dId];
+  return BUYERS.map(b=>{const o=byId[b.d];const km=Math.hypot((o.lat-d.lat)*111,(o.lon-d.lon)*95);return {...b,km:Math.max(6,Math.round(km))}}).sort((a,b)=>a.km-b.km)[0];
+}
+document.getElementById("fForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const dId=fDist.value, d=byId[dId], acres=Math.max(.5,+document.getElementById("fAcres").value||1);
+  const h=new Date(document.getElementById("fHarvest").value), s=new Date(document.getElementById("fSow").value);
+  const gap=Math.round((s-h)/864e5);
+  if(!(gap>=0)){document.getElementById("fPlan").innerHTML=`<div class="empty">Your wheat sowing date is before harvest. Set sowing on or after the harvest date.</div>`;return}
+  const straw=acres*STRAW_T_PER_ACRE, buyer=nearestBuyer(dId);
+  const baler=1800*acres, sale=straw*buyer.price*0.55; // farmer share after aggregation & transport
+  const opts=[
+    {k:"burn",name:"Burn the stubble",cost:fine(acres)+acres*300,earn:0,note:`Environmental compensation of ₹${nf(fine(acres))} for ${acres} acres, plus lost soil nutrients (about ₹300/acre in extra fertiliser). Satellite detection makes fines likely.`},
+    {k:"super",name:"Super Seeder (sow directly into residue)",cost:2200*acres,earn:0,note:"Chops straw and sows wheat in one pass. Works even with a 1–3 day gap.",min:0},
+    {k:"happy",name:"Happy Seeder",cost:1600*acres,earn:0,note:"Sows wheat through standing stubble. Needs the field to dry for 2–4 days.",min:2},
+    {k:"bale",name:"Bale and sell the straw",cost:baler,earn:Math.round(sale),note:`${buyer.n} (${buyer.km} km) is buying at ₹${nf(buyer.price)}/tonne. Needs about ${Math.max(4,Math.ceil(acres/12)+3)} days before sowing.`,min:Math.max(4,Math.ceil(acres/12)+3)}
+  ];
+  const valid=opts.filter(o=>o.k!=="burn"&&gap>=(o.min||0));
+  valid.forEach(o=>o.net=o.earn-o.cost);
+  const best=valid.sort((a,b)=>b.net-a.net)[0];
+  const burnNet=-(opts[0].cost);
+  const rows=opts.map(o=>{const ok=o.k==="burn"||gap>=(o.min||0);const net=o.earn-o.cost;
+    return `<tr class="${o===best?"best":""}"><td>${o.name}${ok?"":` <span class="tag busy">needs ${o.min}+ days</span>`}<div class="hint">${o.note}</div></td><td class="num">${net>=0?"+":"−"}₹${nf(Math.abs(Math.round(net)))}</td></tr>`}).join("");
+  const machines=d.machines.filter(m=>best.k==="bale"?m.mode==="ex":best.k==="super"?m.type==="Super Seeder"||m.type==="Mulcher":m.type==="Happy Seeder"||m.type==="Zero-till Drill");
+  const mlist=(machines.length?machines:d.machines).slice(0,4);
+  const saving=Math.round(best.net-burnNet);
+  document.getElementById("fPlan").innerHTML=`
+    <div class="pick"><span class="tag">Best option for your ${gap}-day window</span>
+      <h3 style="margin-top:8px">${best.name}</h3>
+      <p>For ${acres} acres in ${d.name}, this leaves you <b>₹${nf(Math.abs(saving))} better off</b> than burning, and keeps about ${nf(Math.round(straw*CO2_PER_T))} tonnes of CO₂ out of the air.</p>
+    </div>
+    <div class="panel"><h3 style="font-size:1.15rem">Every option, compared to burning</h3>
+      <div class="scroll"><table class="compare"><thead><tr><th>Option</th><th style="text-align:right">Your net</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="hint" style="margin-top:8px">Rates are demo assumptions; the live app pulls rental rates from custom hiring centres and subsidy rules from the state portal.</p>
+    </div>
+    <div class="panel"><h3 style="font-size:1.15rem">Machines near ${esc(document.getElementById("fVillage").value||d.name)}</h3>
+      <ul class="mlist">${mlist.map(m=>`<li><div><b>${m.type}</b><small>${m.owner} · ${m.km} km · ₹${nf(m.rate)}/acre</small></div><button class="btn" data-book="${m.id}">Book</button></li>`).join("")}</ul>
+    </div>`;
+  document.querySelectorAll("[data-book]").forEach(b=>b.onclick=()=>openBooking(dId,b.dataset.book,acres,h));
+});
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+const dlg=document.getElementById("dlg");
+function openBooking(dId,mId,acres,harvest){
+  const d=byId[dId], m=d.machines.find(x=>x.id===mId);
+  const days=[0,1,2,3,4].map(i=>{const x=new Date(harvest);x.setDate(x.getDate()+i);return x});
+  let chosen=0;
+  const name=document.getElementById("fName").value||"Farmer";
+  const draw=()=>{
+    const token="PS-"+(hash(mId+chosen+acres)%90000+10000);
+    document.getElementById("dlgBody").innerHTML=`
+      <h3 style="font-size:1.3rem">Book ${m.type}</h3>
+      <p class="sub" style="color:var(--muted);margin:4px 0 0">${m.owner} · ${acres} acres · ₹${nf(m.rate*acres)} total</p>
+      <div class="slots">${days.map((x,i)=>`<button aria-pressed="${i===chosen}" data-slot="${i}">${fmtDate(x)}</button>`).join("")}</div>
+      <div class="sms" lang="pa"><b>SMS preview</b><br>ਸਤ ਸ੍ਰੀ ਅਕਾਲ ${esc(name)} ਜੀ, ਤੁਹਾਡੀ ${m.type} ਮਸ਼ੀਨ ${fmtDate(days[chosen])} ਲਈ ਬੁੱਕ ਹੋ ਗਈ ਹੈ। ਟੋਕਨ: ${token}. ਪਰਾਲੀ ਨੂੰ ਅੱਗ ਨਾ ਲਾਓ।</div>
+      <div class="row"><button class="btn" id="confirmB">Confirm booking</button><button class="btn alt" id="cancelB">Cancel</button></div>`;
+    document.querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>{chosen=+b.dataset.slot;draw()});
+    document.getElementById("cancelB").onclick=()=>dlg.close();
+    document.getElementById("confirmB").onclick=()=>{
+      state.bookings.unshift({d:dId,type:m.type,mode:m.mode,acres,date:days[chosen].toISOString(),token,name:name.slice(0,40)});
+      save();dlg.close();toast(`Booked. Token ${token} sent by SMS.`);renderImpact();renderMap();renderPanel();renderBuyers();
+    };
+  };
+  draw(); if(dlg.showModal)dlg.showModal();
+}
+
+// ---------- Buyers ----------
+function renderBuyers(){
+  const d=byId[bDist.value];
+  const extra=t=>state.bookings.filter(b=>b.mode==="ex"&&b.d===t).reduce((s,b)=>s+b.acres*STRAW_T_PER_ACRE,0);
+  const list=BUYERS.map(b=>{const o=byId[b.d];return {...b,km:Math.max(6,Math.round(Math.hypot((o.lat-d.lat)*111,(o.lon-d.lon)*95))),got:b.got+extra(b.d)}}).sort((a,b)=>a.km-b.km);
+  document.getElementById("buyerGrid").innerHTML=list.map(b=>{
+    const pct=Math.min(100,Math.round(b.got/b.need*100));
+    return `<article class="buyer"><h3>${b.n}</h3><div class="meta"><span>${b.type}</span><span>${b.km} km</span></div>
+      <div class="meter" aria-label="${pct}% of season demand filled"><i style="width:${pct}%"></i></div>
+      <div class="meta"><span>${nf(Math.round(b.got))} of ${nf(b.need)} t filled</span><span><b style="color:var(--ink)">₹${nf(b.price)}/t</b></span></div>
+      <button class="btn alt" data-lot="${b.n}">Offer a truckload lot</button></article>`}).join("");
+  document.querySelectorAll("[data-lot]").forEach(x=>x.onclick=()=>toast(`Lot offer sent to ${x.dataset.lot}. Pooling straw from 8–12 nearby farms.`));
+}
+bDist.addEventListener("change",renderBuyers);
+
+// ---------- Impact ----------
+function renderImpact(){
+  let base=0,routed=0; const series=[];
+  for(let day=0;day<=50;day++){let b=0,r=0;D.forEach(d=>{b+=firesFor(d,day,false);r+=Math.round(firesFor(d,day,false)*(1-Math.max(reduction(d.id),.28)))});base+=b;routed+=r;series.push([b,r])}
+  const acres=state.bookings.reduce((s,b)=>s+b.acres,0);
+  const routedMachines=Object.values(state.dispatched).reduce((s,v)=>s+v*10,0);
+  const avoided=base-routed;
+  const strawT=avoided*4*STRAW_T_PER_ACRE;
+  document.getElementById("kpis").innerHTML=[
+    [nf(avoided),"fires avoided this season (projected)"],
+    [nf(Math.round(strawT/1000))+"k t","straw saved from burning"],
+    [nf(Math.round(strawT*CO2_PER_T/1000))+"k t","CO₂ kept out of the air"],
+    [nf(state.bookings.length)+" · "+nf(acres)+" ac","bookings made in this demo"],
+    [nf(routedMachines),"idle machines routed in this demo"]
+  ].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join("");
+  const svg=document.getElementById("chart"); svg.innerHTML="";
+  const max=Math.max(...series.map(s=>s[0]))*1.1, cw=800, ch=300, l=48, b=30, t=12;
+  const X=i=>l+i*(cw-l-12)/50, Y=v=>ch-b-(v/max)*(ch-b-t);
+  for(let g=0;g<=4;g++){const v=max*g/4;el("line",{x1:l,x2:cw-12,y1:Y(v),y2:Y(v),stroke:"var(--line)"},svg);const tx=el("text",{x:l-8,y:Y(v)+4,"text-anchor":"end","font-size":11,fill:"var(--muted)"},svg);tx.textContent=nf(Math.round(v))}
+  [0,10,20,30,40,50].forEach(i=>{const tx=el("text",{x:X(i),y:ch-8,"text-anchor":"middle","font-size":11,fill:"var(--muted)"},svg);tx.textContent=fmtDate(dateOf(i))});
+  const path=k=>series.map((s,i)=>(i?"L":"M")+X(i).toFixed(1)+","+Y(s[k]).toFixed(1)).join("");
+  el("path",{d:path(0)+`L${X(50)},${Y(0)}L${X(0)},${Y(0)}Z`,fill:"var(--ember-soft)"},svg);
+  el("path",{d:path(0),fill:"none",stroke:"var(--ember)","stroke-width":2.5},svg);
+  el("path",{d:path(1),fill:"none",stroke:"var(--field)","stroke-width":2.5},svg);
+  const log=document.getElementById("log");
+  log.innerHTML=state.bookings.length?state.bookings.slice(0,12).map(b=>`<li><span><b>${esc(b.name)}</b> · ${b.type} · ${b.acres} acres · ${byId[b.d].name}</span><span class="tag">${b.token} · ${fmtDate(new Date(b.date))}</span></li>`).join(""):`<li style="justify-content:center;color:var(--muted)">No bookings yet. Plan a field in the Farmer tab to add one.</li>`;
+}
+
+// ---------- Tabs, language, theme ----------
+function showTab(id){
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===id));
+  ["map","farmer","buyers","impact"].forEach(t=>document.getElementById("tab-"+t).hidden=t!==id);
+  window.scrollTo({top:0});
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+const PA={brand:"ਪਰਾਲੀ ਸੇਤੂ",tag:"ਪਰਾਲੀ ਨਾ ਸਾੜੋ, ਵੇਚੋ।",t_map:"ਅੱਗ ਦਾ ਨਕਸ਼ਾ",t_farmer:"ਕਿਸਾਨ",t_buyers:"ਪਰਾਲੀ ਖਰੀਦਦਾਰ",t_impact:"ਅਸਰ",
+ f_title:"ਵਾਢੀ ਤੋਂ ਪਹਿਲਾਂ ਆਪਣੇ ਖੇਤ ਦੀ ਯੋਜਨਾ ਬਣਾਓ",f_lead:"ਆਪਣੇ ਖੇਤ ਬਾਰੇ ਦੱਸੋ। ਅਸੀਂ ਹਰ ਵਿਕਲਪ ਦੀ ਤੁਲਨਾ ਕਰਕੇ ਮਸ਼ੀਨ ਬੁੱਕ ਕਰਾਂਗੇ।",
+ f_name:"ਤੁਹਾਡਾ ਨਾਮ",f_phone:"ਮੋਬਾਈਲ ਨੰਬਰ",f_dist:"ਜ਼ਿਲ੍ਹਾ",f_village:"ਪਿੰਡ",f_acres:"ਝੋਨੇ ਹੇਠ ਰਕਬਾ (ਏਕੜ)",f_harvest:"ਵਾਢੀ ਦੀ ਤਾਰੀਖ",f_sow:"ਕਣਕ ਬੀਜਣ ਦੀ ਤਾਰੀਖ",f_go:"ਮੇਰੇ ਵਿਕਲਪ ਦਿਖਾਓ"};
+const EN={};document.querySelectorAll("[data-i18n]").forEach(e=>EN[e.dataset.i18n]=e.textContent);
+document.getElementById("langBtn").onclick=()=>{
+  state.lang=state.lang==="en"?"pa":"en";
+  document.documentElement.lang=state.lang==="pa"?"pa":"en";
+  document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=(state.lang==="pa"?PA:EN)[e.dataset.i18n]);
+  document.getElementById("langBtn").textContent=state.lang==="pa"?"English":"ਪੰਜਾਬੀ";
+  renderPanel();
+};
+document.getElementById("themeBtn").onclick=()=>{
+  const r=document.documentElement, dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme=dark?"light":"dark";
+};
+let tt;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),3200)}
+
+renderMap();renderPanel();renderBuyers();renderImpact();
+})();
+</script>
+</body>
+</html>
